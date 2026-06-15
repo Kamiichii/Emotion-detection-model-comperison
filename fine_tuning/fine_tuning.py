@@ -47,14 +47,17 @@ model = model.to(DEVICE)
 criterion = nn.CrossEntropyLoss() 
 optimizer = torch.optim.Adam(model.parameters(), lr=LR) 
 
-
+truth = []
+prediction = []
+train_losses, val_losses = [], []
+train_accs, val_accs = [], []
 for epoch in range(1, EPOCHS+1):
     model.train() 
     train_correct = 0
     train_total = 0
     prediction = []
     truth = []
-
+    train_loss = 0 
     for images, labels in train_loader:
         images, labels = images.to(DEVICE), labels.to(DEVICE) 
         optimizer.zero_grad() 
@@ -65,6 +68,7 @@ for epoch in range(1, EPOCHS+1):
         train_preds = outputs.argmax(dim=1) 
         train_correct += train_preds.eq(labels).sum().item() 
         train_total   += labels.size(0) 
+        train_loss += loss.item() * images.size(0) 
     model.eval()
     correct = 0
     total = 0
@@ -76,6 +80,11 @@ for epoch in range(1, EPOCHS+1):
             total   += labels.size(0) 
             prediction.extend(preds.tolist())
             truth.extend(labels.tolist())
+
+    train_losses.append(train_loss / train_total)
+    train_accs.append(100 * train_correct / train_total)
+    val_accs.append(100 * correct / total)
+
     print(f"Epoch {epoch}/{EPOCHS}  val_acc={100*correct/total:.1f}% train_acc={100*train_correct/train_total:.1f}") 
 
 a = confusion_matrix(truth, prediction)
@@ -83,9 +92,17 @@ disp = ConfusionMatrixDisplay(a)
 disp.plot()
 plt.show()
 
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
+
+ax1.plot(train_losses, label='Train Loss')
+ax1.set_title('Loss'); ax1.set_xlabel('Epoch'); ax1.legend()
+
+ax2.plot(train_accs, label='Train Acc')
+ax2.plot(val_accs, label='Val Acc')
+ax2.set_title('Accuracy'); ax2.set_xlabel('Epoch'); ax2.legend()
+
+plt.tight_layout()
+plt.show()
+
 torch.save({"state_dict": model.state_dict(), "classes": train_ds.classes}, "fer_model.pth")
 print("Saved → fer_model.pth")
-
-# Also remember to compare it to non fine tuned version
-# Clean the Pip Environment
-# Publish to github
